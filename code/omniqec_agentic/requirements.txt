@@ -8,6 +8,19 @@ ldpc==2.4.1            # dev-only bposd / lsd decoders (BpOsdDecoder / BpLsdDeco
 relay-bp==0.2.1        # OPTIONAL: dev-only `relaybp` decoder only (IBM Rust Relay-BP)
 sinter==1.15.0         # post-search LER sweeps only
 networkx==3.4.2        # ASC-style edge-coloring schedule
+pynauty==2.8.8.1       # exact canonical form for duplicate detection (without it: tier-1 fingerprint only)
+
+# Campaign workflow (versions recorded in resolved_versions.json of the paper's runs)
+langgraph==1.2.11
+langgraph-checkpoint==4.2.0
+langgraph-checkpoint-sqlite==3.1.1   # campaign checkpoints (--resume)
+langchain-core==1.5.5
+pydantic==2.13.4
+
+# BO baseline only (--search-method bo); the paper's BO runs used the CPU build of torch
+torch==2.6.0
+gpytorch==1.14
+botorch==0.13.0
 
 # Formal decoder of telescoping_structural_v3_7 (2026-09-03): the VENDORED
 # telescoping-decoder (third_party/telescoping-decoder; Mitten paper,
