@@ -25,7 +25,12 @@ interface ModelMessage {
 
 export type ModelRunner = (
   model: string,
-  input: { messages: ModelMessage[]; max_tokens: number; temperature: number },
+  input: {
+    messages: ModelMessage[];
+    max_tokens: number;
+    temperature: number;
+    chat_template_kwargs?: { enable_thinking: boolean };
+  },
 ) => Promise<unknown>;
 
 const JSON_HEADERS = {
@@ -92,8 +97,11 @@ function createSystemPrompt(chunks: KnowledgeChunk[]): string {
 Always answer in English.
 Use only the supplied manuscript excerpts. Do not add outside facts or infer unpublished details.
 Be concise and technically accurate. Keep the answer under about 180 words.
-If the excerpts do not contain the answer, say that the current preview manuscript does not provide it.
-If asked for source code, repository layout, or implementation details, state that the source code will be released with the formal version.
+Write plain text only: no Markdown, no bold, no headings, no bullet symbols.
+Refer to the source as "the paper", never as "the excerpts".
+Keep each number attached to the exact code, task and qubit budget it belongs to in the excerpts.
+If the excerpts do not contain the answer, say that the paper does not provide it.
+If asked for source code or data, point to the GitHub links in the Data and Code Availability excerpt, and do not describe implementation details that the excerpts do not contain.
 
 MANUSCRIPT EXCERPTS
 ${context}`;
@@ -135,7 +143,7 @@ function extractModelText(value: unknown): string {
 
 function mockAnswer(message: string, chunks: KnowledgeChunk[]): string {
   if (isCodeQuestion(message)) {
-    return "The current preview does not release source code, repository structure, or implementation details. These will be made available with the formal version.";
+    return "The paper gives the OmniQEC source code at https://github.com/GrahamYan/OmniQEC/tree/main/code and the discovered codes at https://github.com/GrahamYan/OmniQEC/tree/main/data.";
   }
 
   if (!chunks.length) {
@@ -192,8 +200,11 @@ export async function handleChat(
   try {
     const result = await modelRunner(env.MODEL, {
       messages: buildMessages(message, history, chunks),
-      max_tokens: 260,
+      max_tokens: 360,
       temperature: 0.15,
+      // GLM-4.7-flash thinks by default and can spend the whole budget on
+      // reasoning, leaving no answer; switch thinking off.
+      chat_template_kwargs: { enable_thinking: false },
     });
     const answer = extractModelText(result);
     if (!answer) throw new Error("Model returned an empty response.");

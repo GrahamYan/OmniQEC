@@ -1,7 +1,7 @@
 # OmniQEC paper assistant
 
-This directory contains the paper-grounded assistant used by the local OmniQEC
-preview page. The default development command is fully local: it performs the
+This directory contains the paper-grounded assistant behind the "Ask OmniQEC" panel
+on the project page. The default development command is fully local: it performs the
 same deterministic lexical retrieval as the production Worker but does not log
 in to Cloudflare or call a model.
 
@@ -22,12 +22,24 @@ The service listens on `http://127.0.0.1:8787`:
 Only `http://localhost:8000` and `http://127.0.0.1:8000` are accepted browser
 origins by the mock configuration.
 
-## Reserved production configuration
+## Production
 
-`wrangler.jsonc` declares an `AI` binding and keeps
-`@cf/zai-org/glm-4.7-flash` as the configured model. It is intentionally not
-deployed or connected during local review. Both Wrangler configurations allow
-only the two local `:8000` origins for now. Add the final GitHub Pages origin and
-update the front-end `data-production-endpoint` only after the page is approved.
+`wrangler.jsonc` uses the Workers AI binding `AI` with the model
+`@cf/zai-org/glm-4.7-flash`. Allowed browser origins are the two local `:8000`
+origins and `https://grahamyan.github.io` (the project page).
 
-No model credential is stored in the front end or this directory.
+Deploy once from this directory with your own Cloudflare account:
+
+```bash
+npx wrangler login
+npx wrangler deploy
+```
+
+Wrangler prints the Worker URL (`https://omniqec-paper-assistant.<subdomain>.workers.dev`).
+Put `<that URL>/chat` into `data-production-endpoint` on the `<aside class="assistant">`
+element in `webpage/index.html`. Until that attribute is set, the public page shows
+"Ask OmniQEC is coming soon." instead of opening the assistant.
+
+The knowledge base in `src/knowledge.ts` is a set of short excerpts of the current
+manuscript; update it when the paper changes. No model credential is stored in the
+front end or this directory.

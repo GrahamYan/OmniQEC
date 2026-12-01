@@ -9,7 +9,7 @@
     "remote": true
   },
   "vars": {
-    "ALLOWED_ORIGINS": "http://localhost:8000,http://127.0.0.1:8000",
+    "ALLOWED_ORIGINS": "http://localhost:8000,http://127.0.0.1:8000,https://grahamyan.github.io",
     "ASSISTANT_MODE": "workers-ai",
     "MODEL": "@cf/zai-org/glm-4.7-flash"
   },

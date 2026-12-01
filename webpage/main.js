@@ -42,7 +42,7 @@ document.querySelectorAll(".nkd").forEach((el) => {
 });
 
 /* ------------------------------------------------------------------
-   toast (prototype placeholders)
+   toast (placeholders)
 ------------------------------------------------------------------ */
 let toastTimer;
 function toast(message) {
@@ -58,9 +58,6 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove("is-on"), 2600);
 }
-document.querySelectorAll("[data-ask]").forEach((b) =>
-  b.addEventListener("click", () => toast("Ask OmniQEC is coming soon."))
-);
 document.querySelectorAll("[data-todo]").forEach((a) =>
   a.addEventListener("click", (e) => {
     e.preventDefault();
@@ -1689,5 +1686,200 @@ const sheet = (() => {
     start = now;
     last = now;
     frame(now);
+  });
+})();
+
+/* ------------------------------------------------------------------
+   paper assistant: the grounded assistant of the July page
+   (paper-assistant-worker), in a side panel. Local pages talk to the
+   mock Worker on :8787; the public page uses data-production-endpoint
+   and shows "coming soon" until that endpoint is set.
+------------------------------------------------------------------ */
+(() => {
+  const root = document.querySelector("[data-assistant]");
+  if (!root) return;
+  const log = root.querySelector("[data-assistant-log]");
+  const status = root.querySelector("[data-assistant-status]");
+  const form = root.querySelector("[data-assistant-form]");
+  const input = root.querySelector("#assistant-input");
+  const send = root.querySelector("[data-assistant-send]");
+  const count = root.querySelector("[data-assistant-count]");
+  const closeBtn = root.querySelector("[data-assistant-close]");
+  const MAX = 900;
+  const LOCAL = new Set(["localhost", "127.0.0.1", "::1"]);
+  const endpoint = LOCAL.has(location.hostname)
+    ? "http://127.0.0.1:8787/chat"
+    : root.dataset.productionEndpoint || "";
+  const SUGGEST = [
+    ["What is OmniQEC?", "What is OmniQEC?"],
+    ["Fast and slow loops", "How do the fast loop and the slow loop work together?"],
+    ["Main results", "What are the main results?"],
+  ];
+  const history = [];
+  let ready = false;
+  let busy = false;
+  let started = false;
+  let opener = null;
+
+  const setStatus = (text, state = "") => {
+    status.textContent = text;
+    status.dataset.state = state;
+  };
+  const setEnabled = (on) => {
+    ready = on;
+    input.disabled = !on;
+    send.disabled = !on;
+  };
+  const updateCount = () => (count.textContent = `${input.value.length} / ${MAX}`);
+
+  function add(text, role, sources = []) {
+    const msg = document.createElement("article");
+    msg.className = `assistant-msg ${role === "user" ? "is-user" : "is-bot"}`;
+    const p = document.createElement("p");
+    p.textContent = text;
+    msg.appendChild(p);
+    if (sources.length) {
+      const list = document.createElement("div");
+      list.className = "assistant-sources";
+      list.setAttribute("aria-label", "Paper sections used");
+      sources.forEach((s) => {
+        const chip = document.createElement("span");
+        chip.className = "assistant-source mono";
+        chip.textContent = s;
+        list.appendChild(chip);
+      });
+      msg.appendChild(list);
+    }
+    log.appendChild(msg);
+    log.scrollTop = log.scrollHeight;
+    return msg;
+  }
+  function welcome(text) {
+    log.replaceChildren();
+    const msg = add(text, "bot");
+    const row = document.createElement("div");
+    row.className = "assistant-suggest";
+    SUGGEST.forEach(([label, q]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.addEventListener("click", () => ask(q));
+      row.appendChild(b);
+    });
+    msg.appendChild(row);
+  }
+
+  async function health() {
+    try {
+      const r = await fetch(endpoint.replace(/\/chat\/?$/, "/health"), { headers: { Accept: "application/json" } });
+      if (!r.ok) throw new Error("health");
+      const d = await r.json();
+      setEnabled(true);
+      setStatus(`${d.mode === "mock" ? "Local mock" : "Ready"} · answers come from the paper only`, "ready");
+    } catch {
+      setEnabled(false);
+      setStatus(
+        LOCAL.has(location.hostname)
+          ? "Local assistant is offline. Start the mock Worker on port 8787."
+          : "The assistant is offline. Please try again later.",
+        "error"
+      );
+    }
+  }
+
+  async function ask(question) {
+    const message = String(question || "").trim();
+    if (!message || !ready || busy) return;
+    if (message.length > MAX) return setStatus(`Questions are limited to ${MAX} characters.`, "error");
+    busy = true;
+    setEnabled(false);
+    add(message, "user");
+    const pending = add("Reading the paper…", "bot");
+    pending.classList.add("is-pending");
+    setStatus("Looking up the paper…", "busy");
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 30000);
+    try {
+      const r = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, history: history.slice(-6) }),
+        signal: ctl.signal,
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || `Request failed (${r.status})`);
+      const answer = d.answer || "No answer was returned.";
+      const sources = Array.isArray(d.sources) ? d.sources : [];
+      pending.remove();
+      add(answer, "bot", sources);
+      history.push({ role: "user", content: message }, { role: "assistant", content: answer });
+      setStatus(
+        sources.length ? `${sources.length} paper section${sources.length === 1 ? "" : "s"} used` : "No matching section in the paper",
+        "ready"
+      );
+    } catch (e) {
+      pending.remove();
+      const timedOut = e instanceof DOMException && e.name === "AbortError";
+      add(timedOut ? "The request timed out. Please try a shorter question." : "I could not reach the assistant. Please try again.", "bot");
+      setStatus(timedOut ? "Request timed out." : "Connection failed.", "error");
+    } finally {
+      clearTimeout(timer);
+      busy = false;
+      setEnabled(true);
+      input.focus();
+    }
+  }
+
+  function open(btn) {
+    opener = btn || null;
+    root.classList.add("is-open");
+    root.inert = false;
+    root.setAttribute("aria-hidden", "false");
+    if (!started) {
+      started = true;
+      setEnabled(false);
+      setStatus("Connecting…", "busy");
+      welcome("Ask about the OmniQEC paper: how the search works, the code families, the results or the cost.");
+      health();
+    }
+    setTimeout(() => (input.disabled ? closeBtn : input).focus(), 120);
+  }
+  function close() {
+    root.classList.remove("is-open");
+    root.setAttribute("aria-hidden", "true");
+    root.inert = true;
+    opener?.focus();
+  }
+  root.inert = true;
+
+  document.querySelectorAll("[data-ask]").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (!endpoint) return toast("Ask OmniQEC is coming soon.");
+      if (root.classList.contains("is-open")) close();
+      else open(b);
+    })
+  );
+  closeBtn.addEventListener("click", close);
+  root.querySelector("[data-assistant-clear]").addEventListener("click", () => {
+    history.length = 0;
+    welcome("Conversation cleared. Ask another question about the paper.");
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && root.classList.contains("is-open")) close();
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = input.value.trim();
+    if (!q || !ready) return;
+    input.value = "";
+    updateCount();
+    ask(q);
+  });
+  input.addEventListener("input", updateCount);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
   });
 })();

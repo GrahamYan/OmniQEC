@@ -15,10 +15,10 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,300..800,0..100&family=Google+Sans+Code:wght@400..600&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=78" />
-    <script src="assets/data/hero-code.js?v=78" defer></script>
-    <script src="assets/data/rankings.js?v=78" defer></script>
-    <script src="main.js?v=78" defer></script>
+    <link rel="stylesheet" href="styles.css?v=80" />
+    <script src="assets/data/hero-code.js?v=80" defer></script>
+    <script src="assets/data/rankings.js?v=80" defer></script>
+    <script src="main.js?v=80" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -295,20 +295,6 @@
         </div>
       </section>
 
-      <!-- ================= NEXT ================= -->
-      <section class="screen theme-light next" id="next" data-theme="light">
-        <div class="container">
-          <header class="sec-head">
-            <p class="sec-label"><span class="sec-num">—</span>Preview</p>
-            <h2 class="title">Coming next.</h2>
-          </header>
-          <ul class="next-list">
-            <li><span class="mono">A</span>Code explorer</li>
-            <li><span class="mono">B</span>Ask OmniQEC</li>
-            <li><span class="mono">C</span>Resources and citation</li>
-          </ul>
-        </div>
-      </section>
     </main>
 
     <footer class="footer theme-light">
@@ -317,6 +303,32 @@
         <span class="mono">Nanyang Technological University</span>
       </div>
     </footer>
+
+    <!-- paper assistant -->
+    <aside class="assistant" data-assistant data-production-endpoint="https://omniqec-paper-assistant.ntu-decoder.workers.dev/chat" aria-hidden="true">
+      <section class="assistant-panel" role="dialog" aria-labelledby="assistant-title">
+        <header class="assistant-head">
+          <div>
+            <p class="assistant-eyebrow mono">Paper assistant</p>
+            <h2 class="assistant-title" id="assistant-title">Ask OmniQEC</h2>
+          </div>
+          <div class="assistant-actions">
+            <button class="assistant-clear" type="button" data-assistant-clear>Clear</button>
+            <button class="assistant-close" type="button" data-assistant-close aria-label="Close assistant">×</button>
+          </div>
+        </header>
+        <p class="assistant-status mono" data-assistant-status aria-live="polite"></p>
+        <div class="assistant-log" data-assistant-log role="log" aria-live="polite" aria-relevant="additions"></div>
+        <form class="assistant-form" data-assistant-form>
+          <label class="sr-only" for="assistant-input">Question about OmniQEC</label>
+          <textarea id="assistant-input" rows="2" maxlength="900" placeholder="Ask about the paper…"></textarea>
+          <div class="assistant-form-foot">
+            <span class="mono" data-assistant-count>0 / 900</span>
+            <button class="assistant-send" type="submit" data-assistant-send>Send</button>
+          </div>
+        </form>
+      </section>
+    </aside>
 
     <!-- figure lightbox -->
     <div class="sheet" data-sheet-root hidden>

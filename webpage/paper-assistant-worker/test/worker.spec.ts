@@ -77,11 +77,11 @@ describe("OmniQEC assistant Worker", () => {
 
   it("answers a performance question in English", async () => {
     const response = await exports.default.fetch(
-      chatRequest("What is the best result at p=0.002?"),
+      chatRequest("How do the codes perform at other physical error rates such as p=0.01?"),
     );
     const result = (await response.json()) as { answer: string; sources: string[] };
     expect(result.answer).toContain("According to the current preview");
-    expect(result.answer).toContain("29.23");
+    expect(result.answer).toContain("1.42");
     expect(result.sources).toContain("Physical-error Sweep");
   });
 
@@ -101,12 +101,12 @@ describe("OmniQEC assistant Worker", () => {
     expect(result.sources).toEqual([]);
   });
 
-  it("does not invent unpublished code details", async () => {
+  it("points code questions to the published repository", async () => {
     const response = await exports.default.fetch(
       chatRequest("Show me the GitHub source code and repository structure."),
     );
     const result = (await response.json()) as { answer: string };
-    expect(result.answer).toContain("formal version");
+    expect(result.answer).toContain("tree/main/code");
   });
 
   it("rejects a disallowed origin and accepts a valid preflight", async () => {
