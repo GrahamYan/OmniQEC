@@ -29,6 +29,8 @@ function svg(tag, attrs = {}, parent) {
   if (parent) parent.appendChild(el);
   return el;
 }
+/* 1rem in px over 16: how far the page has been scaled up, like a slide */
+const rootScale = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 function whenVisible(el, onChange, threshold = 0.25) {
   const io = new IntersectionObserver((entries) => onChange(entries[0].isIntersecting), { threshold });
   io.observe(el);
@@ -405,6 +407,7 @@ const sheet = (() => {
   function build() {
     const W = wrap.clientWidth;
     const H = wrap.clientHeight;
+    const u = rootScale();
     host.setAttribute("viewBox", `0 0 ${W} ${H}`);
     host.innerHTML = "";
     const defs = svg("defs", {}, host);
@@ -419,9 +422,9 @@ const sheet = (() => {
     let B;
     let nameY;
     if (!narrow) {
-      const cw = Math.max(210, Math.min(250, W * 0.21));
-      A = { x: 0, y: 6, w: cx - cw / 2 - 26, h: H - 12 };
-      B = { x: cx + cw / 2 + 26, y: 6, w: W - (cx + cw / 2 + 26), h: H - 12 };
+      const cw = Math.max(210 * u, Math.min(250 * u, W * 0.21));
+      A = { x: 0, y: 6, w: cx - cw / 2 - 26 * u, h: H - 12 };
+      B = { x: cx + cw / 2 + 26 * u, y: 6, w: W - (cx + cw / 2 + 26 * u), h: H - 12 };
       nameY = H * 0.47;
     } else {
       B = { x: 0, y: 0, w: W, h: 96 };
@@ -431,7 +434,7 @@ const sheet = (() => {
 
     // centre: name + the three LLM backends
     svg("text", { class: "b-name", x: cx, y: nameY, "text-anchor": "middle" }, host).textContent = "OmniQEC";
-    const ls = narrow ? 26 : Math.max(24, Math.min(32, H * 0.13));
+    const ls = narrow ? 26 : Math.max(24 * u, Math.min(32 * u, H * 0.13));
     const gap = ls * 0.55;
     const lx = cx - (3 * ls + 2 * gap) / 2;
     logos = BACKENDS.map((b, i) =>
@@ -439,7 +442,7 @@ const sheet = (() => {
     );
 
     // right: hardware platforms
-    const g3 = narrow ? 12 : 14;
+    const g3 = narrow ? 12 : 14 * u;
     const s = Math.min((B.w - 2 * g3) / 3, B.h * (narrow ? 0.94 : 0.62));
     const x0 = B.x + (B.w - (3 * s + 2 * g3)) / 2;
     const y0 = B.y + (B.h - s) / 2;
@@ -1399,14 +1402,25 @@ const sheet = (() => {
 })();
 
 /* ------------------------------------------------------------------
-   hero: Tanner graph of a discovered code, with live syndromes
+   hero: Tanner graph of a discovered code, with live syndromes.
+   The graph is drawn once onto a static canvas and a second canvas
+   carries only the syndrome events. Both sit in one layer that the
+   compositor rotates (CSS), so a frame costs only the events.
 ------------------------------------------------------------------ */
 (() => {
-  const canvas = document.getElementById("tanner");
+  const live = document.getElementById("tanner");
   const code = window.HERO_CODE;
-  if (!canvas || !code) return;
-  const ctx = canvas.getContext("2d");
-  const hero = canvas.parentElement;
+  if (!live || !code) return;
+  const hero = live.parentElement;
+  const orbit = document.createElement("div");
+  orbit.className = "hero-orbit";
+  orbit.setAttribute("aria-hidden", "true");
+  const stat = document.createElement("canvas");
+  stat.className = "hero-canvas";
+  hero.insertBefore(orbit, live);
+  orbit.append(stat, live);
+  const sctx = stat.getContext("2d");
+  const ctx = live.getContext("2d");
 
   const n = code.n;
   const mx = code.hx.length;
@@ -1433,14 +1447,6 @@ const sheet = (() => {
   code.hx.forEach((row, j) => row.forEach((q) => edges.push(["x", q, j, 0])));
   code.hz.forEach((row, j) => row.forEach((q) => edges.push(["z", q, j, 0])));
 
-  let W = 0;
-  let H = 0;
-  let cx = 0;
-  let cy = 0;
-  let R = 0;
-  let rot = -Math.PI / 2;
-  const nodes = { data: [], x: [], z: [] };
-
   // ring order: group elements placed along their cyclic order (C4 x C9 = C36)
   const ring = code.ring || Array.from({ length: half }, (_, i) => i);
   function angleData(q) {
@@ -1449,15 +1455,37 @@ const sheet = (() => {
     return ((g + off) / half) * Math.PI * 2;
   }
   const angleCheck = (j, m) => (ring[j] / m) * Math.PI * 2;
+  const ROT0 = -Math.PI / 2;
+
+  let side = 0; // the rotating layer is a square around the ring
+  let c = 0; // its centre, in layer coordinates
+  let R = 0;
+  let u = 1; // slide scale
+  const nodes = { data: [], x: [], z: [] };
+
+  function positions() {
+    const rM = R * 0.8;
+    const rI = R * 0.6;
+    for (let q = 0; q < n; q++) {
+      const a = angleData(q) + ROT0;
+      nodes.data[q] = [c + rM * Math.cos(a), c + rM * Math.sin(a)];
+    }
+    for (let j = 0; j < mx; j++) {
+      const a = angleCheck(j, mx) + ROT0;
+      nodes.x[j] = [c + R * Math.cos(a), c + R * Math.sin(a)];
+    }
+    for (let j = 0; j < mz; j++) {
+      const a = angleCheck(j, mz) + ROT0;
+      nodes.z[j] = [c + rI * Math.cos(a), c + rI * Math.sin(a)];
+    }
+  }
 
   function layout() {
-    const rect = canvas.getBoundingClientRect();
-    W = rect.width;
-    H = rect.height;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const W = hero.clientWidth;
+    const H = hero.clientHeight;
+    u = rootScale();
+    let cx;
+    let cy;
     if (W >= 980) {
       cx = W * 0.72;
       cy = H * 0.5;
@@ -1467,89 +1495,103 @@ const sheet = (() => {
       cy = H * 0.74;
       R = Math.min(W * 0.62, H * 0.34);
     }
-  }
-
-  function positions() {
-    const rM = R * 0.8;
-    const rI = R * 0.6;
-    for (let q = 0; q < n; q++) {
-      const a = angleData(q) + rot;
-      nodes.data[q] = [cx + rM * Math.cos(a), cy + rM * Math.sin(a)];
-    }
-    for (let j = 0; j < mx; j++) {
-      const a = angleCheck(j, mx) + rot;
-      nodes.x[j] = [cx + R * Math.cos(a), cy + R * Math.sin(a)];
-    }
-    for (let j = 0; j < mz; j++) {
-      const a = angleCheck(j, mz) + rot;
-      nodes.z[j] = [cx + rI * Math.cos(a), cy + rI * Math.sin(a)];
-    }
+    const h = R * 1.25 + 24 * u;
+    side = 2 * h;
+    c = h;
+    Object.assign(orbit.style, {
+      left: `${cx - h}px`,
+      top: `${cy - h}px`,
+      width: `${side}px`,
+      height: `${side}px`,
+    });
+    const dpr = window.devicePixelRatio || 1;
+    const ks = dpr >= 2 ? 2 : Math.max(dpr, 1) * 1.25; // light supersampling keeps rotated lines crisp
+    const kl = Math.min(dpr, 2);
+    stat.width = stat.height = Math.round(side * ks);
+    live.width = live.height = Math.round(side * kl);
+    sctx.setTransform(ks, 0, 0, ks, 0, 0);
+    ctx.setTransform(kl, 0, 0, kl, 0, 0);
+    positions();
   }
 
   function control(p, q) {
     const mxp = (p[0] + q[0]) / 2;
     const myp = (p[1] + q[1]) / 2;
-    return [mxp + (cx - mxp) * 0.38, myp + (cy - myp) * 0.38];
+    return [mxp + (c - mxp) * 0.38, myp + (c - myp) * 0.38];
   }
-  function pointOn(p, c, q, t) {
-    const u = 1 - t;
-    return [u * u * p[0] + 2 * u * t * c[0] + t * t * q[0], u * u * p[1] + 2 * u * t * c[1] + t * t * q[1]];
+  function pointOn(p, k, q, t) {
+    const v = 1 - t;
+    return [v * v * p[0] + 2 * v * t * k[0] + t * t * q[0], v * v * p[1] + 2 * v * t * k[1] + t * t * q[1]];
   }
-  function strokeCurve(p, c, q, upto = 1) {
-    ctx.beginPath();
-    ctx.moveTo(p[0], p[1]);
+  function strokeCurve(g, p, k, q, upto = 1) {
+    g.beginPath();
+    g.moveTo(p[0], p[1]);
     if (upto >= 1) {
-      ctx.quadraticCurveTo(c[0], c[1], q[0], q[1]);
+      g.quadraticCurveTo(k[0], k[1], q[0], q[1]);
     } else {
       const steps = 18;
       for (let s = 1; s <= steps * upto; s++) {
-        const pt = pointOn(p, c, q, s / steps);
-        ctx.lineTo(pt[0], pt[1]);
+        const pt = pointOn(p, k, q, s / steps);
+        g.lineTo(pt[0], pt[1]);
       }
     }
-    ctx.stroke();
+    g.stroke();
   }
+  const dot = (g, p, r, fill) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(p[0], p[1], r, 0, Math.PI * 2);
+    g.fill();
+  };
 
   edges.forEach((e) => {
     const a = (angleData(e[1]) + Math.PI * 2) % (Math.PI * 2);
     e[3] = 300 + (a / (Math.PI * 2)) * 1500 + Math.random() * 300;
   });
+  const INTRO_MS = 3000;
+
+  // the graph itself: drawn while it grows in, then left alone
+  function drawGraph(t) {
+    const g = sctx;
+    g.clearRect(0, 0, side, side);
+    const glow = g.createRadialGradient(c, c, R * 0.1, c, c, R * 1.25);
+    glow.addColorStop(0, "rgba(45,212,191,0.12)");
+    glow.addColorStop(1, "rgba(45,212,191,0)");
+    g.fillStyle = glow;
+    g.fillRect(0, 0, side, side);
+
+    g.lineWidth = 0.8 * u;
+    for (const e of edges) {
+      const [kind, q, j, delay] = e;
+      const grow = Math.min(1, Math.max(0, (t - delay) / 900));
+      if (grow <= 0) continue;
+      const p = nodes.data[q];
+      const c2 = kind === "x" ? nodes.x[j] : nodes.z[j];
+      g.strokeStyle = rgba(kind === "x" ? C.x : C.z, 0.16);
+      strokeCurve(g, p, control(p, c2), c2, grow);
+    }
+    const nodeIn = (i, count) => Math.min(1, Math.max(0, (t - (i / count) * 900) / 500));
+    for (let j = 0; j < mx; j++) dot(g, nodes.x[j], 2.6 * u, rgba(C.x, 0.55 * nodeIn(j, mx)));
+    for (let j = 0; j < mz; j++) dot(g, nodes.z[j], 2.6 * u, rgba(C.z, 0.55 * nodeIn(j, mz)));
+    for (let q = 0; q < n; q++) dot(g, nodes.data[q], 3 * u, rgba(C.data, 0.85 * nodeIn(q, n)));
+  }
 
   const events = [];
   const EVENT_MS = 2600;
   let hoverQ = -1;
   let lastAuto = 0;
   let start = performance.now();
-  let last = start;
-  let running = true;
+  let introDone = reduceMotion;
+  let running = false;
 
   function inject(q, now) {
     events.push({ q, kind: Math.random() < 0.5 ? "X" : "Z", t0: now });
     if (events.length > 6) events.shift();
   }
 
-  function draw(now) {
-    const t = now - start;
-    ctx.clearRect(0, 0, W, H);
-    positions();
-
-    const g = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 1.25);
-    g.addColorStop(0, "rgba(45,212,191,0.12)");
-    g.addColorStop(1, "rgba(45,212,191,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.lineWidth = 0.8;
-    for (const e of edges) {
-      const [kind, q, j, delay] = e;
-      const grow = reduceMotion ? 1 : Math.min(1, Math.max(0, (t - delay) / 900));
-      if (grow <= 0) continue;
-      const p = nodes.data[q];
-      const c2 = kind === "x" ? nodes.x[j] : nodes.z[j];
-      ctx.strokeStyle = rgba(kind === "x" ? C.x : C.z, 0.16);
-      strokeCurve(p, control(p, c2), c2, grow);
-    }
-
+  // the syndromes: an error lights up the checks that see it
+  function drawLive(now) {
+    ctx.clearRect(0, 0, side, side);
     const lit = { x: new Map(), z: new Map() };
     const litQ = new Map();
     for (const ev of events) {
@@ -1561,83 +1603,77 @@ const sheet = (() => {
       const kind = ev.kind === "X" ? "z" : "x";
       const checks = kind === "z" ? qToZ[ev.q] : qToX[ev.q];
       const col = kind === "z" ? C.z : C.x;
-      const travel = Math.min(1, age / 650);
+      const travel = reduceMotion ? 1 : Math.min(1, age / 650);
       const p = nodes.data[ev.q];
       for (const j of checks) {
         const c2 = nodes[kind][j];
-        const ctrl = control(p, c2);
-        ctx.lineWidth = 1.6;
+        const k = control(p, c2);
+        ctx.lineWidth = 1.6 * u;
         ctx.strokeStyle = rgba(col, 0.75 * fade);
-        strokeCurve(p, ctrl, c2, travel);
+        strokeCurve(ctx, p, k, c2, travel);
         if (travel < 1) {
-          const pt = pointOn(p, ctrl, c2, travel);
-          ctx.fillStyle = rgba(C.hl, 0.9 * fade);
-          ctx.beginPath();
-          ctx.arc(pt[0], pt[1], 2.2, 0, Math.PI * 2);
-          ctx.fill();
+          dot(ctx, pointOn(p, k, c2, travel), 2.2 * u, rgba(C.hl, 0.9 * fade));
         } else {
           lit[kind].set(j, Math.max(lit[kind].get(j) || 0, fade));
         }
       }
     }
-
-    const dot = (p, r, fill) => {
-      ctx.fillStyle = fill;
+    for (const kind of ["x", "z"]) {
+      for (const [j, L] of lit[kind]) {
+        dot(ctx, nodes[kind][j], (10 + 6 * (1 - L)) * u, rgba(C[kind], 0.18 * L));
+        dot(ctx, nodes[kind][j], (2.6 + 1.6 * L) * u, rgba(C[kind], 0.55 + 0.45 * L));
+      }
+    }
+    for (const [q, L] of litQ) {
+      dot(ctx, nodes.data[q], 14 * u, rgba(C.hl, 0.08 * L));
+      dot(ctx, nodes.data[q], 7 * u, rgba(C.data, 0.35 * L));
+      dot(ctx, nodes.data[q], (3 + 1.4 * L) * u, rgba(C.hl, 0.85 + 0.15 * L));
+    }
+    if (hoverQ >= 0) {
+      ctx.strokeStyle = rgba(C.hl, 0.7);
+      ctx.lineWidth = 1.2 * u;
       ctx.beginPath();
-      ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
-      ctx.fill();
-    };
-    const nodeIn = (i, count) => (reduceMotion ? 1 : Math.min(1, Math.max(0, (t - (i / count) * 900) / 500)));
-
-    for (let j = 0; j < mx; j++) {
-      const a = nodeIn(j, mx);
-      const L = lit.x.get(j) || 0;
-      if (L) dot(nodes.x[j], 10 + 6 * (1 - L), rgba(C.x, 0.18 * L));
-      dot(nodes.x[j], 2.6 + 1.6 * L, rgba(C.x, (0.55 + 0.45 * L) * a));
-    }
-    for (let j = 0; j < mz; j++) {
-      const a = nodeIn(j, mz);
-      const L = lit.z.get(j) || 0;
-      if (L) dot(nodes.z[j], 10 + 6 * (1 - L), rgba(C.z, 0.18 * L));
-      dot(nodes.z[j], 2.6 + 1.6 * L, rgba(C.z, (0.55 + 0.45 * L) * a));
-    }
-    for (let q = 0; q < n; q++) {
-      const a = nodeIn(q, n);
-      const L = litQ.get(q) || 0;
-      if (L) {
-        dot(nodes.data[q], 14, rgba(C.hl, 0.08 * L));
-        dot(nodes.data[q], 7, rgba(C.data, 0.35 * L));
-      }
-      if (q === hoverQ) {
-        ctx.strokeStyle = rgba(C.hl, 0.7);
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(nodes.data[q][0], nodes.data[q][1], 9, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      dot(nodes.data[q], 3 + 1.4 * L, rgba(L ? C.hl : C.data, (0.85 + 0.15 * L) * a));
+      ctx.arc(nodes.data[hoverQ][0], nodes.data[hoverQ][1], 9 * u, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
 
   function frame(now) {
     if (!running) return;
-    const dt = now - last;
-    last = now;
-    rot += dt * 0.000028;
-    if (now - start > 2600 && now - lastAuto > 1700 && hoverQ < 0) {
+    const t = now - start;
+    if (!introDone) {
+      introDone = t >= INTRO_MS;
+      drawGraph(introDone ? Infinity : t);
+    }
+    if (t > 2600 && now - lastAuto > 1700 && hoverQ < 0) {
       lastAuto = now;
       inject(Math.floor(Math.random() * n), now);
     }
-    draw(now);
+    drawLive(now);
     requestAnimationFrame(frame);
   }
 
-  function nearestQubit(x, y) {
+  // pointer -> layer coordinates (undo the current rotation)
+  function toLayer(e) {
+    const r = orbit.getBoundingClientRect();
+    const px = e.clientX - (r.left + r.width / 2);
+    const py = e.clientY - (r.top + r.height / 2);
+    let a = 0;
+    try {
+      const m = new DOMMatrixReadOnly(getComputedStyle(orbit).transform);
+      a = Math.atan2(m.b, m.a);
+    } catch (err) {
+      a = 0;
+    }
+    const cs = Math.cos(-a);
+    const sn = Math.sin(-a);
+    return [c + px * cs - py * sn, c + px * sn + py * cs];
+  }
+  function nearestQubit([x, y]) {
     let best = -1;
-    let bestD = 18 * 18;
+    let bestD = (18 * u) ** 2;
     for (let q = 0; q < n; q++) {
       const p = nodes.data[q];
-      if (!p) continue;
       const d = (p[0] - x) ** 2 + (p[1] - y) ** 2;
       if (d < bestD) {
         bestD = d;
@@ -1648,34 +1684,39 @@ const sheet = (() => {
   }
 
   hero.addEventListener("pointermove", (e) => {
-    const r = canvas.getBoundingClientRect();
-    const q = nearestQubit(e.clientX - r.left, e.clientY - r.top);
+    const q = nearestQubit(toLayer(e));
     if (q !== hoverQ) {
       hoverQ = q;
       if (q >= 0) inject(q, performance.now());
-      if (reduceMotion) draw(performance.now());
+      if (reduceMotion) drawLive(performance.now());
     }
   });
   hero.addEventListener("pointerleave", () => {
     hoverQ = -1;
+    if (reduceMotion) drawLive(performance.now());
   });
 
   layout();
+  drawGraph(introDone ? Infinity : 0);
+  let rt;
   window.addEventListener("resize", () => {
-    layout();
-    if (reduceMotion) draw(performance.now());
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      layout();
+      drawGraph(introDone ? Infinity : performance.now() - start);
+      drawLive(performance.now());
+    }, 120);
   });
 
   if (reduceMotion) {
-    running = false;
-    draw(performance.now());
+    drawLive(performance.now());
     return;
   }
 
   whenVisible(hero, (visible) => {
+    orbit.classList.toggle("is-paused", !visible);
     if (visible && !running) {
       running = true;
-      last = performance.now();
       requestAnimationFrame(frame);
     } else if (!visible) {
       running = false;
@@ -1684,8 +1725,6 @@ const sheet = (() => {
 
   requestAnimationFrame((now) => {
     start = now;
-    last = now;
-    frame(now);
   });
 })();
 
