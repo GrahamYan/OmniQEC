@@ -1149,7 +1149,12 @@ const sheet = (() => {
   function sorted(list, m) {
     const s = [...list];
     if (m === "proxy") s.sort((a, b) => phi(b) - phi(a) || a.mem - b.mem);
-    else s.sort((a, b) => a[m] - b[m]);
+    else {
+      // as in the paper: the task champion is the best code of that task's own
+      // search (Fig. 2 for memory, Fig. 3 for CNOT); the rest follow by value
+      const champ = data.champ?.[N]?.[m];
+      s.sort((a, b) => (b.id === champ) - (a.id === champ) || a[m] - b[m]);
+    }
     return s;
   }
 

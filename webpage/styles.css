@@ -1615,6 +1615,10 @@ sup {
 .lg-ring {
   border: 1.5px solid var(--ink-2);
 }
+.lg-both {
+  border: 1.5px solid var(--ink-2);
+  background: linear-gradient(90deg, var(--ink-2) 50%, transparent 50%);
+}
 .lg-ref {
   border-radius: 1px;
   transform: rotate(45deg) scale(0.8);
