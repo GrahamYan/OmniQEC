@@ -2425,3 +2425,73 @@ sup {
   max-width: none;
   padding: 0 1.5rem;
 }
+
+/* ================================================================
+   ONE STAGE WIDTH — the main block of every page (method figure,
+   numbers card, results figure, rankings board, check-weight chart)
+   has the same width. A figure that would run taller than the screen
+   shrinks inside its card instead of narrowing the card.
+   (Co-design keeps its own inverted-triangle layout.)
+   ================================================================ */
+:root {
+  --stage-w: min(100vw - 2 * var(--gutter) - 1rem, 72rem);
+  --stage-bg:
+    radial-gradient(90% 120% at 0% 0%, rgba(20, 184, 166, 0.08), transparent 60%),
+    radial-gradient(80% 110% at 100% 100%, rgba(8, 145, 178, 0.07), transparent 60%),
+    linear-gradient(180deg, #fefdf9, #f2f0e7);
+}
+.facts-card,
+.board-wrap,
+.weight-chart {
+  width: var(--stage-w);
+  max-width: none;
+  margin-inline: auto;
+}
+@media (min-width: 981px) {
+  .figure-frame {
+    width: var(--stage-w);
+    height: min(calc((var(--stage-w) - 5rem) / 1.8017 + 4rem), calc(100svh - 15.625rem));
+    padding: 2rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .figure-inner {
+    flex: none;
+    height: 100%;
+    aspect-ratio: 4326 / 2401;
+  }
+  .results-figure {
+    width: var(--stage-w);
+    height: min(calc((var(--stage-w) - 3rem) / 1.8768 + 3rem), calc(100svh - 21rem));
+    padding: 1.5rem;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+  }
+  .r-img {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+/* figures sit on a soft, lit stage instead of flat white */
+.figure-frame,
+.figure-inner,
+.results-figure {
+  background: var(--stage-bg);
+}
+.figure-inner {
+  background: transparent;
+}
+.r-img {
+  mix-blend-mode: multiply;
+  border-radius: 0;
+}
+/* the method narration panel: grey frosted glass, clearly apart from the page */
+.glass {
+  background: rgba(220, 224, 227, 0.68);
+  -webkit-backdrop-filter: blur(0.875rem) saturate(1.15);
+  backdrop-filter: blur(0.875rem) saturate(1.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
