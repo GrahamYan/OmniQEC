@@ -2308,6 +2308,7 @@ sup {
     justify-content: center;
   }
   .co-scene {
-    max-height: 34svh;
+    /* as tall as the picture will be, so the group centres as one */
+    max-height: min(30svh, calc((min(100vw, var(--maxw)) - 2 * var(--gutter)) * 0.256));
   }
 }
