@@ -2213,3 +2213,92 @@ sup {
     animation: none !important;
   }
 }
+
+/* ================================================================
+   CO-DESIGN — an inverted triangle: two near-square content cards
+   on top, the AI scientist reading codes and hardware off one
+   screen below, named OmniQEC
+   ================================================================ */
+.co-scene {
+  position: relative;
+  width: 100%;
+  margin: clamp(1rem, 3vh, 2rem) 0 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+.sc-stage {
+  position: relative;
+  width: min(100%, 34rem);
+  aspect-ratio: 1522 / 974;
+}
+.sc-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the robot is cut at the waist: let it dissolve into the page */
+.sc-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 24%;
+  background: linear-gradient(to bottom, rgba(249, 247, 239, 0), var(--paper) 88%);
+  pointer-events: none;
+}
+.sc-name {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 1%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(1.375rem, 1.7vw, 2.5rem);
+  font-weight: 560;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  font-variation-settings: "opsz" 144, "ROND" 100;
+  color: var(--ink);
+}
+.sc-name b {
+  font-weight: inherit;
+  background: linear-gradient(100deg, #0f766e, #0891b2 60%, #06b6d4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (min-width: 981px) {
+  .codesign {
+    /* height of a card's picture: the cards grow with the screen, the
+       scene takes what is left, so title + cards + scene fit one screen */
+    --co-h: clamp(8.5rem, calc(100svh - 41rem), 15rem);
+  }
+  .codesign .container {
+    display: flex;
+    flex-direction: column;
+    height: calc(100svh - var(--nav-h) - 7vh);
+  }
+  /* near-square cards: width follows the card height */
+  .codesign .co-grid {
+    width: min(100%, calc(2.4 * (var(--co-h) + 7rem) + 1.75rem));
+    margin-inline: auto;
+    gap: 1.75rem;
+  }
+  .codesign .qec-stage {
+    height: var(--co-h);
+  }
+  .codesign .co-visual svg {
+    max-height: calc(var(--co-h) + 0.375rem);
+  }
+  .co-scene {
+    flex: 1;
+    min-height: 0;
+    container-type: size;
+  }
+  .sc-stage {
+    width: min(100cqh * 1.5626, 30svh * 1.5626, 40cqw);
+  }
+}
