@@ -15,10 +15,10 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,300..800,0..100&family=Google+Sans+Code:wght@400..600&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=93" />
-    <script src="assets/data/hero-code.js?v=93" defer></script>
-    <script src="assets/data/rankings.js?v=93" defer></script>
-    <script src="main.js?v=93" defer></script>
+    <link rel="stylesheet" href="styles.css?v=94" />
+    <script src="assets/data/hero-code.js?v=94" defer></script>
+    <script src="assets/data/rankings.js?v=94" defer></script>
+    <script src="main.js?v=94" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -107,10 +107,23 @@
             </article>
             <article class="co-panel" data-flow="hw" data-reveal>
               <p class="co-name">Hardware</p>
-              <div class="co-visual" aria-hidden="true">
-                <svg id="hw-anim" viewBox="0 0 460 290"></svg>
+              <div class="co-visual">
+                <div class="qec-stage hw-stage" data-qec aria-live="polite">
+                  <figure class="qec-item is-on" data-q="0">
+                    <span class="hw-photo"><img src="assets/art/hw-superconducting.webp?v=1" width="1200" height="800" alt="A gold dilution-refrigerator stage of a superconducting quantum computer (rendering)." loading="lazy" decoding="async" /><a class="hw-credit" href="https://commons.wikimedia.org/wiki/File:Gold_Cryostat_8K-3.png" target="_blank" rel="noreferrer">Onri Jay Benally · CC BY-SA 2.0 · edited</a></span>
+                    <figcaption><span class="qec-cat mono">Superconducting qubits</span><span class="qec-title">Local checks on a planar chip</span></figcaption>
+                  </figure>
+                  <figure class="qec-item" data-q="1">
+                    <span class="hw-photo"><img src="assets/art/hw-trapped-ions.webp?v=1" width="1200" height="800" alt="A gold surface ion-trap chip inside its copper enclosure." loading="lazy" decoding="async" /><a class="hw-credit" href="https://commons.wikimedia.org/wiki/File:Quantum_Computing;_Ion_Trapping_(5941055642).jpg" target="_blank" rel="noreferrer">NIST</a></span>
+                    <figcaption><span class="qec-cat mono">Trapped ions</span><span class="qec-title">All-to-all links, slow gates</span></figcaption>
+                  </figure>
+                  <figure class="qec-item" data-q="2">
+                    <span class="hw-photo"><img src="assets/art/hw-neutral-atoms.webp?v=1" width="1200" height="800" alt="The vacuum cell and optics of a neutral-atom quantum computer." loading="lazy" decoding="async" /><a class="hw-credit" href="https://commons.wikimedia.org/wiki/File:QuEra_Aquila_Magneto-Optical_Trap_2.jpg" target="_blank" rel="noreferrer">QuEra Computing · CC BY 4.0</a></span>
+                    <figcaption><span class="qec-cat mono">Neutral atoms</span><span class="qec-title">Atoms move to connect</span></figcaption>
+                  </figure>
+                </div>
               </div>
-              <p class="co-mode mono" id="hw-anim-label">Qubit budget</p>
+              <div class="qec-dots" role="group" aria-label="Hardware platforms"><button type="button" class="qec-dot is-on" data-q-go="0" aria-label="Superconducting qubits" aria-pressed="true"><i></i></button><button type="button" class="qec-dot" data-q-go="1" aria-label="Trapped ions" aria-pressed="false"><i></i></button><button type="button" class="qec-dot" data-q-go="2" aria-label="Neutral atoms" aria-pressed="false"><i></i></button></div>
             </article>
           </div>
 
