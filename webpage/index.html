@@ -15,10 +15,10 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght,ROND@6..144,300..800,0..100&family=Google+Sans+Code:wght@400..600&display=swap"
     />
-    <link rel="stylesheet" href="styles.css?v=91" />
-    <script src="assets/data/hero-code.js?v=91" defer></script>
-    <script src="assets/data/rankings.js?v=91" defer></script>
-    <script src="main.js?v=91" defer></script>
+    <link rel="stylesheet" href="styles.css?v=92" />
+    <script src="assets/data/hero-code.js?v=92" defer></script>
+    <script src="assets/data/rankings.js?v=92" defer></script>
+    <script src="main.js?v=92" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -279,12 +279,76 @@
         </div>
       </section>
 
+      <!-- ================= CITE ================= -->
+      <section class="theme-light cite-sec" id="cite" data-theme="light">
+        <div class="container">
+          <header class="sec-head" data-reveal>
+            <p class="sec-label">Citation</p>
+            <h2 class="title">Found it useful? <span class="muted">Cite OmniQEC.</span></h2>
+          </header>
+          <div class="cite" data-reveal>
+            <button class="cite-copy" type="button" data-copy-cite>Copy BibTeX</button>
+            <pre class="cite-bib" data-cite>@article{yan2026omniqec,
+  title   = {{OmniQEC}: discovering practical quantum error-correcting codes by an {AI} scientist},
+  author  = {Yan, Ge and Ma, Pengyue and Li, Shanchuan and Zhang, Qixin and
+             Ma, Pingchuan and Wang, Jianping and Hsieh, Min-Hsiu and Du, Yuxuan},
+  journal = {arXiv preprint arXiv:2607.25865},
+  year    = {2026}
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= BEYOND OMNIQEC (dark band, cards scroll sideways) ================= -->
+      <section class="theme-dark more-band" id="more" data-theme="dark">
+        <div class="container">
+          <header class="sec-head more-head" data-reveal>
+            <h2 class="title">Beyond OmniQEC</h2>
+            <p class="more-sub">Our recent work on quantum error correction and AI.</p>
+          </header>
+          <div class="more" data-reveal>
+            <div class="more-track" data-more-track>
+                <a class="paper-card" href="https://grahamyan.github.io/ntu-decoder/" target="_blank" rel="noreferrer">
+                  <span class="pc-cover"><img src="assets/art/01-ntu-decoder-bright.webp?v=1" width="1254" height="1254" alt="" loading="lazy" decoding="async" /></span>
+                  <span class="pc-meta">Preprint · 2026</span>
+                  <span class="pc-title">Foundation decoders: train small, decode large</span>
+                </a>
+                <a class="paper-card" href="https://arxiv.org/abs/2605.12046" target="_blank" rel="noreferrer">
+                  <span class="pc-cover"><img src="assets/art/02-rethink.webp?v=1" width="1254" height="1254" alt="" loading="lazy" decoding="async" /></span>
+                  <span class="pc-meta">ICML · 2026</span>
+                  <span class="pc-title">Rethinking neural decoders for real-time QEC</span>
+                </a>
+                <a class="paper-card" href="https://github.com/RockfireTip/Precision-Pyramid" target="_blank" rel="noreferrer">
+                  <span class="pc-cover"><img src="assets/art/03-precision-pyramid.webp?v=1" width="1254" height="1254" alt="" loading="lazy" decoding="async" /></span>
+                  <span class="pc-meta">NeurIPS · 2026</span>
+                  <span class="pc-title">Precision Pyramid: real-time neural decoding on FPGA</span>
+                </a>
+                <a class="paper-card" href="https://ieeexplore.ieee.org/document/11614772" target="_blank" rel="noreferrer">
+                  <span class="pc-cover"><img src="assets/art/04-quantum-circuits.webp?v=1" width="1254" height="1254" alt="" loading="lazy" decoding="async" /></span>
+                  <span class="pc-meta">TPAMI · 2026</span>
+                  <span class="pc-title">AI-empowered quantum circuit synthesis and compilation</span>
+                </a>
+            </div>
+            <div class="more-nav" data-more-nav>
+              <div class="more-dots" data-more-dots></div>
+              <div class="more-arrows">
+                <button class="more-arrow" type="button" data-more-prev aria-label="Previous papers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6"/></svg></button>
+                <button class="more-arrow" type="button" data-more-next aria-label="Next papers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
     </main>
 
     <footer class="footer theme-light">
       <div class="container footer-inner">
-        <span class="mono">OmniQEC · Research preview</span>
-        <span class="mono">Nanyang Technological University</span>
+        <p class="footer-line">
+          QID Lab · Nanyang Technological University · © 2026 ·
+          <a href="https://github.com/GrahamYan/OmniQEC" target="_blank" rel="noreferrer">GitHub</a> ·
+          <a href="https://github.com/GrahamYan/OmniQEC/issues" target="_blank" rel="noreferrer">Contact</a>
+        </p>
       </div>
     </footer>
 
