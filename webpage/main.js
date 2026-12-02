@@ -1928,3 +1928,89 @@ const sheet = (() => {
     }
   });
 })();
+
+/* ---------------- cite: copy the BibTeX entry ---------------- */
+(() => {
+  const btn = document.querySelector("[data-copy-cite]");
+  const bib = document.querySelector("[data-cite]");
+  if (!btn || !bib) return;
+  const label = btn.textContent;
+  let timer;
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(bib.textContent.trim());
+      btn.textContent = "Copied";
+    } catch (e) {
+      const range = document.createRange();
+      range.selectNodeContents(bib);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      btn.textContent = "Selected: press Ctrl/⌘ C";
+    }
+    clearTimeout(timer);
+    timer = setTimeout(() => (btn.textContent = label), 1800);
+  });
+})();
+
+/* ---------------- beyond OmniQEC: dots and arrows page the cards ---------------- */
+(() => {
+  const track = document.querySelector("[data-more-track]");
+  const nav = document.querySelector("[data-more-nav]");
+  const dotsBox = document.querySelector("[data-more-dots]");
+  const prev = document.querySelector("[data-more-prev]");
+  const next = document.querySelector("[data-more-next]");
+  if (!track || !nav || !dotsBox || !prev || !next) return;
+  const cards = [...track.querySelectorAll(".paper-card")];
+  let dots = [];
+  // one stop per card, until the last card is fully in view
+  const stops = () => {
+    const max = track.scrollWidth - track.clientWidth;
+    const list = [];
+    for (const c of cards) {
+      const x = Math.min(c.offsetLeft - cards[0].offsetLeft, max);
+      if (!list.length || x - list[list.length - 1] > 2) list.push(x);
+      if (x >= max) break;
+    }
+    return list;
+  };
+  const current = (list) => {
+    let best = 0;
+    list.forEach((x, i) => {
+      if (Math.abs(x - track.scrollLeft) < Math.abs(list[best] - track.scrollLeft)) best = i;
+    });
+    return best;
+  };
+  const go = (i) => {
+    const list = stops();
+    const k = Math.max(0, Math.min(list.length - 1, i));
+    track.scrollTo({ left: list[k], behavior: reduceMotion ? "auto" : "smooth" });
+  };
+  const build = () => {
+    const list = stops();
+    nav.hidden = list.length < 2;
+    dotsBox.innerHTML = "";
+    dots = list.map((_, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "more-dot";
+      b.setAttribute("aria-label", `Show paper ${i + 1}`);
+      b.addEventListener("click", () => go(i));
+      dotsBox.appendChild(b);
+      return b;
+    });
+    sync();
+  };
+  const sync = () => {
+    const list = stops();
+    const k = current(list);
+    dots.forEach((d, i) => d.setAttribute("aria-current", i === k ? "true" : "false"));
+    prev.disabled = k === 0;
+    next.disabled = k === list.length - 1;
+  };
+  prev.addEventListener("click", () => go(current(stops()) - 1));
+  next.addEventListener("click", () => go(current(stops()) + 1));
+  track.addEventListener("scroll", sync, { passive: true });
+  window.addEventListener("resize", build);
+  build();
+})();
