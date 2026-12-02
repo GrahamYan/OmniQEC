@@ -231,16 +231,17 @@ const sheet = (() => {
 })();
 
 /* ------------------------------------------------------------------
-   co-design panel 1: QEC tasks carousel (four tasks from Fig. 1a)
+   co-design panels: QEC tasks (four tasks from Fig. 1a) and hardware
+   platforms (three photos), one at a time
 ------------------------------------------------------------------ */
 (() => {
-  const stage = document.querySelector("[data-qec]");
-  if (!stage) return;
-  const items = [...stage.querySelectorAll("[data-q]")];
-  const dots = [...document.querySelectorAll("[data-q-go]")];
-  const panel = stage.closest(".co-panel");
   const MS = 3600;
   document.documentElement.style.setProperty("--qec-ms", `${MS}ms`);
+  // the same carousel drives both cards: QEC tasks and hardware platforms
+  document.querySelectorAll("[data-qec]").forEach((stage) => {
+  const items = [...stage.querySelectorAll("[data-q]")];
+  const panel = stage.closest(".co-panel");
+  const dots = [...panel.querySelectorAll("[data-q-go]")];
   let current = 0;
   let timer = null;
   let visible = false;
@@ -295,6 +296,7 @@ const sheet = (() => {
     } else {
       clearTimeout(timer);
     }
+  });
   });
 })();
 
