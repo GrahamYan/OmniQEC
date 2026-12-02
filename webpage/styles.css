@@ -2408,3 +2408,20 @@ sup {
 .assistant-eyebrow {
   font-size: 0.8125rem;
 }
+
+/* ================================================================
+   ONE GROUND — every light page uses the same cream as
+   quantumai.google (#f9f7ef), with no rule between pages; the
+   white nav spans the full width, its mark 24px from the edge
+   ================================================================ */
+.theme-light.alt {
+  background: var(--paper);
+}
+.screen,
+.method {
+  border-top: 0;
+}
+.nav-inner {
+  max-width: none;
+  padding: 0 1.5rem;
+}
