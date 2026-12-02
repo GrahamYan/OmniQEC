@@ -1110,6 +1110,7 @@ const sheet = (() => {
     const img = mod.querySelector(`.r-img.r-${mod.dataset.mode}`);
     const big = img.cloneNode();
     big.removeAttribute("class");
+    if (img.dataset.full) big.src = img.dataset.full; // the labelled paper version
     const frag = document.createDocumentFragment();
     frag.appendChild(big);
     sheet.open(frag, { zoom: true });
