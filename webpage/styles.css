@@ -2537,3 +2537,20 @@ sup {
     opacity: 1;
   }
 }
+
+/* rankings: kd²/n set like a formula. A real superscript clears the italic
+   d, and the slash gets a little air on each side */
+.kd2n {
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.kd2n sup {
+  font-size: 0.66em;
+  font-style: normal;
+  line-height: 0;
+  vertical-align: 0.52em;
+  margin-left: 0.14em;
+}
+.kd2n .sl {
+  margin: 0 0.1em 0 0.12em;
+}
