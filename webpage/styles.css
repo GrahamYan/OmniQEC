@@ -2312,3 +2312,99 @@ sup {
     max-height: min(30svh, calc((min(100vw, var(--maxw)) - 2 * var(--gutter)) * 0.256));
   }
 }
+
+/* ================================================================
+   NAV — a solid white bar with a soft shadow and the OmniQEC mark,
+   as on quantumai.google
+   ================================================================ */
+.nav,
+.nav.is-scrolled,
+.nav.on-light,
+.nav.on-light.is-scrolled {
+  background: #fff;
+  color: var(--ink);
+  border-bottom: 1px solid #e8eaed;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, 0.16), 0 1px 3px 1px rgba(60, 64, 67, 0.08);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.nav-brand {
+  flex: none;
+  font-size: 1.25rem;
+  font-weight: 560;
+  letter-spacing: -0.025em;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--ink);
+  font-variation-settings: "opsz" 144, "ROND" 100;
+}
+.nav-brand b,
+.sc-name b {
+  font-weight: inherit;
+  background: linear-gradient(100deg, #0f766e, #0891b2 60%, #06b6d4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nav .nav-ask {
+  border-color: var(--line);
+}
+@media (max-width: 980px) {
+  .nav-brand {
+    margin-right: auto;
+  }
+}
+
+/* ================================================================
+   LABELS — words are set in Google Sans, sentence case and without
+   numbers, as on apple.com and anthropic.com; the mono face is kept
+   for data (code parameters, counts, sums)
+   ================================================================ */
+.sec-label {
+  gap: 0;
+  margin: 0 0 0.625rem;
+  font-family: inherit;
+  font-size: clamp(1rem, 1.15vw, 1.25rem);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  color: var(--teal-deep);
+}
+.sec-label::before,
+.sec-label::after {
+  content: none;
+}
+.co-name,
+.qec-cat,
+.cap-num,
+.scroll-hint,
+.fact-label,
+.fact-n small,
+.fact-foot,
+.co-mode,
+.zoom-hint,
+.board-legend,
+.footer .mono,
+.assistant-eyebrow,
+.assistant-status {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.co-name {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+.qec-cat,
+.cap-num,
+.fact-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.scroll-hint,
+.fact-n small,
+.co-mode,
+.assistant-eyebrow {
+  font-size: 0.8125rem;
+}
