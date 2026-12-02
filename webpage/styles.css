@@ -2794,3 +2794,45 @@ sup {
 .footer-line a:hover {
   color: var(--teal);
 }
+
+/* co-design hardware card: three platforms, photos in the same carousel as
+   the QEC tasks. Each photo keeps a 3:2 frame that fits the stage */
+.hw-stage {
+  container-type: size;
+}
+.hw-stage .qec-item {
+  gap: 1.25rem;
+}
+.hw-stage .qec-item.is-on {
+  pointer-events: auto;
+}
+.hw-photo {
+  position: relative;
+  display: block;
+  height: min(100cqh - 4.5rem, 82cqw / 1.5);
+  aspect-ratio: 3 / 2;
+}
+.hw-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
+  border-radius: 0.75rem;
+  mix-blend-mode: normal;
+}
+.hw-credit {
+  position: absolute;
+  top: calc(100% + 0.1875rem);
+  right: 0.125rem;
+  font-size: 0.5rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: rgba(32, 33, 36, 0.36);
+  text-decoration: none;
+}
+.hw-credit:hover {
+  color: var(--teal-deep);
+  text-decoration: underline;
+}
