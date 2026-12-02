@@ -2554,3 +2554,9 @@ sup {
 .kd2n .sl {
   margin: 0 0.1em 0 0.12em;
 }
+
+/* hero: keep each author's name on one line (Min-Hsiu used to break at
+   its hyphen) */
+.hero-authors a {
+  white-space: nowrap;
+}
