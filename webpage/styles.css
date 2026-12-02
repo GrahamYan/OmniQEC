@@ -2770,3 +2770,27 @@ sup {
   color: var(--teal-deep);
 }
 
+
+/* footer: dark all the way down, like Google. A light hairline divides it
+   from the band above, and the line starts flush left under the nav's
+   OmniQEC mark */
+.footer {
+  padding: 1.5rem 0 1.75rem;
+  border-top: 1px solid rgba(238, 245, 243, 0.16);
+  background: var(--night);
+}
+.footer .footer-inner {
+  max-width: none;
+  padding: 0 1.5rem;
+  justify-content: flex-start;
+}
+.footer-line {
+  text-align: left;
+  color: var(--on-dark-2);
+}
+.footer-line a {
+  color: var(--on-dark);
+}
+.footer-line a:hover {
+  color: var(--teal);
+}
