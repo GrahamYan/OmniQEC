@@ -2524,3 +2524,16 @@ sup {
 .figure-frame img {
   mix-blend-mode: normal;
 }
+
+/* results: the page shows a clean plot (no code labels, flat legend); the
+   enlarged view swaps in the full paper figure with every [[n,k,d]] label */
+@media (min-width: 981px) {
+  .results-figure {
+    height: min(calc((var(--stage-w) - 3rem) / 1.884 + 3rem), calc(100svh - 21rem));
+  }
+}
+@media (hover: none) {
+  .zoom-hint {
+    opacity: 1;
+  }
+}
