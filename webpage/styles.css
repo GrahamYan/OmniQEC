@@ -2302,3 +2302,12 @@ sup {
     width: min(100cqh * 1.5626, 30svh * 1.5626, 40cqw);
   }
 }
+@media (min-width: 981px) {
+  /* on tall screens keep title, cards and picture together, centred */
+  .codesign .container {
+    justify-content: center;
+  }
+  .co-scene {
+    max-height: 34svh;
+  }
+}
