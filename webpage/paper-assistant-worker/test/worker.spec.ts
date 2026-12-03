@@ -37,6 +37,12 @@ describe("retrieval and history utilities", () => {
     expect(chunks.length).toBeLessThanOrEqual(5);
   });
 
+  it("finds the availability section for plain code questions", () => {
+    for (const question of ["Where can I get the code?", "Is the code available?"]) {
+      expect(retrieveContext(question)[0]?.id).toBe("Data and Code Availability");
+    }
+  });
+
   it("keeps only six valid, trimmed, bounded history turns", () => {
     const raw = Array.from({ length: 9 }, (_, index) => ({
       role: index % 2 ? "assistant" : "user",
@@ -128,6 +134,7 @@ describe("OmniQEC assistant Worker", () => {
       ...env,
       ASSISTANT_MODE: "workers-ai",
       MODEL: "@cf/zai-org/glm-4.7-flash",
+      FALLBACK_MODEL: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     } as Env;
     const response = await handleChat(
       chatRequest("What is OmniQEC?"),
@@ -137,5 +144,60 @@ describe("OmniQEC assistant Worker", () => {
     const result = (await response.json()) as { error: string };
     expect(response.status).toBe(502);
     expect(result.error).not.toContain("secret");
+    expect(failingRunner).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers with the fallback model when the first call hangs", async () => {
+    const productionEnv = {
+      ...env,
+      ASSISTANT_MODE: "workers-ai",
+      MODEL: "@cf/zai-org/glm-4.7-flash",
+      FALLBACK_MODEL: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    } as Env;
+    const signals: (AbortSignal | undefined)[] = [];
+    const calls: { model: string; thinkingOff: boolean }[] = [];
+    const runner: ModelRunner = vi.fn((model, input, signal?: AbortSignal) => {
+      signals.push(signal);
+      calls.push({ model, thinkingOff: input.chat_template_kwargs?.enable_thinking === false });
+      return signals.length === 1
+        ? new Promise(() => {})
+        : Promise.resolve({ response: "Second attempt answer." });
+    });
+    const response = await handleChat(
+      chatRequest("What is OmniQEC?"),
+      productionEnv,
+      runner,
+      [20, 500],
+    );
+    const result = (await response.json()) as { answer: string; model: string };
+    expect(response.status).toBe(200);
+    expect(result.answer).toBe("Second attempt answer.");
+    expect(result.model).toBe("@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+    expect(runner).toHaveBeenCalledTimes(2);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(calls).toEqual([
+      { model: "@cf/zai-org/glm-4.7-flash", thinkingOff: true },
+      { model: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", thinkingOff: false },
+    ]);
+  });
+
+  it("returns 504 when every model call hangs", async () => {
+    const productionEnv = {
+      ...env,
+      ASSISTANT_MODE: "workers-ai",
+      MODEL: "@cf/zai-org/glm-4.7-flash",
+      FALLBACK_MODEL: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    } as Env;
+    const runner: ModelRunner = vi.fn(() => new Promise(() => {}));
+    const response = await handleChat(
+      chatRequest("What is OmniQEC?"),
+      productionEnv,
+      runner,
+      [20, 20],
+    );
+    const result = (await response.json()) as { error: string };
+    expect(response.status).toBe(504);
+    expect(result.error).toContain("busy");
+    expect(runner).toHaveBeenCalledTimes(2);
   });
 });

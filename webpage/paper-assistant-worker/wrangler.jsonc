@@ -11,7 +11,8 @@
   "vars": {
     "ALLOWED_ORIGINS": "http://localhost:8000,http://127.0.0.1:8000,https://grahamyan.github.io",
     "ASSISTANT_MODE": "workers-ai",
-    "MODEL": "@cf/zai-org/glm-4.7-flash"
+    "MODEL": "@cf/zai-org/glm-4.7-flash",
+    "FALLBACK_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
   },
   "observability": {
     "enabled": true

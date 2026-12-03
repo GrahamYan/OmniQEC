@@ -31,7 +31,40 @@ export type ModelRunner = (
     temperature: number;
     chat_template_kwargs?: { enable_thinking: boolean };
   },
+  signal?: AbortSignal,
 ) => Promise<unknown>;
+
+// On Workers AI, GLM-4.7-flash sometimes never answers a call (2026-12-03:
+// about one call in six hung, sometimes twice in a row). Each attempt gets a
+// time limit; a hung or failed first attempt is answered by FALLBACK_MODEL.
+// The two limits add up to less than the page's 30 s timeout. Normal answers
+// take 2-9 s.
+export const ATTEMPT_LIMITS_MS = [12_000, 14_000];
+
+class ModelTimeoutError extends Error {
+  override name = "ModelTimeoutError";
+}
+
+async function runWithLimit(
+  runner: ModelRunner,
+  model: string,
+  input: Parameters<ModelRunner>[1],
+  limitMs: number,
+): Promise<unknown> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new ModelTimeoutError(`No answer within ${limitMs} ms.`));
+    }, limitMs);
+  });
+  try {
+    return await Promise.race([runner(model, input, controller.signal), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -155,14 +188,25 @@ function mockAnswer(message: string, chunks: KnowledgeChunk[]): string {
   return `According to the current preview, ${body}`;
 }
 
+function modelInput(model: string, messages: ModelMessage[]): Parameters<ModelRunner>[1] {
+  const input = { messages, max_tokens: 360, temperature: 0.15 };
+  // GLM-4.7-flash thinks by default and can spend the whole budget on
+  // reasoning, leaving no answer; switch thinking off. Other models (Mistral)
+  // reject this key.
+  return model.includes("glm")
+    ? { ...input, chat_template_kwargs: { enable_thinking: false } }
+    : input;
+}
+
 function defaultModelRunner(env: Env): ModelRunner {
-  return async (model, input) => env.AI.run(model, input);
+  return async (model, input, signal) => env.AI.run(model, input, { signal });
 }
 
 export async function handleChat(
   request: Request,
   env: Env,
   modelRunner: ModelRunner = defaultModelRunner(env),
+  attemptLimitsMs: number[] = ATTEMPT_LIMITS_MS,
 ): Promise<Response> {
   let body: ChatRequestBody;
   try {
@@ -197,36 +241,48 @@ export async function handleChat(
     return jsonResponse(response, 200, request, env);
   }
 
-  try {
-    const result = await modelRunner(env.MODEL, {
-      messages: buildMessages(message, history, chunks),
-      max_tokens: 360,
-      temperature: 0.15,
-      // GLM-4.7-flash thinks by default and can spend the whole budget on
-      // reasoning, leaving no answer; switch thinking off.
-      chat_template_kwargs: { enable_thinking: false },
-    });
-    const answer = extractModelText(result);
-    if (!answer) throw new Error("Model returned an empty response.");
+  const messages = buildMessages(message, history, chunks);
+  const models = [env.MODEL, env.FALLBACK_MODEL || env.MODEL];
+  let lastError: unknown;
+  for (const [index, limitMs] of attemptLimitsMs.entries()) {
+    const model = models[Math.min(index, models.length - 1)];
+    try {
+      const result = await runWithLimit(modelRunner, model, modelInput(model, messages), limitMs);
+      const answer = extractModelText(result);
+      if (!answer) throw new Error("Model returned an empty response.");
 
-    const response: AssistantResponse = {
-      answer,
-      sources,
-      model: env.MODEL,
-    };
-    return jsonResponse(response, 200, request, env);
-  } catch (error) {
-    console.error("OmniQEC model invocation failed", {
-      name: error instanceof Error ? error.name : "UnknownError",
-      message: error instanceof Error ? error.message : "Unknown model failure",
-    });
-    return jsonResponse(
-      { error: "The reading assistant could not complete this request." },
-      502,
-      request,
-      env,
-    );
+      const response: AssistantResponse = {
+        answer,
+        sources,
+        model,
+      };
+      return jsonResponse(response, 200, request, env);
+    } catch (error) {
+      lastError = error;
+      console.warn("OmniQEC model attempt failed", {
+        attempt: index + 1,
+        model,
+        name: error instanceof Error ? error.name : "UnknownError",
+        message: error instanceof Error ? error.message : "Unknown model failure",
+      });
+    }
   }
+
+  const timedOut = lastError instanceof ModelTimeoutError;
+  console.error("OmniQEC model invocation failed", {
+    attempts: attemptLimitsMs.length,
+    timedOut,
+  });
+  return jsonResponse(
+    {
+      error: timedOut
+        ? "The model is busy right now. Please ask again in a moment."
+        : "The reading assistant could not complete this request.",
+    },
+    timedOut ? 504 : 502,
+    request,
+    env,
+  );
 }
 
 export async function handleRequest(request: Request, env: Env): Promise<Response> {

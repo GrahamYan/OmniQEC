@@ -25,7 +25,10 @@ origins by the mock configuration.
 ## Production
 
 `wrangler.jsonc` uses the Workers AI binding `AI` with the model
-`@cf/zai-org/glm-4.7-flash`. Allowed browser origins are the two local `:8000`
+`@cf/zai-org/glm-4.7-flash`. GLM sometimes never answers a call, so each call
+has a time limit (12 s, then 14 s) and a hung or failed first call is answered
+by `FALLBACK_MODEL` (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`); both limits
+together stay under the page's 30 s timeout. Allowed browser origins are the two local `:8000`
 origins and `https://grahamyan.github.io` (the project page).
 
 Deploy once from this directory with your own Cloudflare account:
